@@ -36,8 +36,8 @@ const int numFuseLED = 80;
 //int pooferAux2Chance = 100.0;
 //int pooferAux3Chance = 0;
 
-float winPercentage = 40.0;// 30.0;
-unsigned long minTimeTillNextWinMs = 90000;// 30000;
+float winPercentage = 50.0;// 30.0;
+unsigned long minTimeTillNextWinMs = 10000;// 30000;
 int pooferAux1Chance = 50.0;
 int pooferAux2Chance = 50.0;
 int pooferAux3Chance = 0;
@@ -96,6 +96,14 @@ void setup() {
     FastLED.addLeds<WS2812B, PIN_FIRE_DATA, GRB>(fire, NUM_PHYSICAL_FIRE);
     FastLED.addLeds<WS2812B, PIN_FUSE_DATA, RGB>(fuse, numFuseLED);
     FastLED.setBrightness(255);
+}
+
+void preignition(int pin) 
+{
+    digitalWrite(pin, HIGH); delay(175);
+    digitalWrite(pin, LOW);  delay(175);
+    digitalWrite(pin, HIGH); delay(175);
+    digitalWrite(pin, LOW);  delay(175);
 }
 
 void loop() {
@@ -271,13 +279,27 @@ void updatePooferLogic() {
             fire = (roll < chance);
         }
 
-        if (fire) {
+        if (fire) 
+        {
+            // --- NEW CODE START ---
+            // Only run preignition on Aux valves (Steps 2, 3, 4)
+            if (currentStep > 1) {
+                preignition(pooferPins[currentStep]);
+            }
+            // --- NEW CODE END ---
+
             digitalWrite(pooferPins[currentStep], HIGH);
-            stopTimes[currentStep] = now + pooferTime;
-            nextStepTime = now + pooferNextWait;
+
+            // IMPORTANT: Use millis() here instead of 'now' to ensure 
+            // the full duration runs AFTER the preignition delay
+            stopTimes[currentStep] = millis() + pooferTime;
+
+            nextStepTime = millis() + pooferNextWait;
             currentStep++;
         }
-        else {
+
+        else 
+        {
             currentStep = 99; // Stop spawning
         }
     }
